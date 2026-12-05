@@ -1,62 +1,59 @@
-# DmsExplorer – Windows Explorer integration
+# dms-desktop – the document system on the Linux desktop
 
-Brings the document system into Windows Explorer: select a PDF and the **preview pane** shows the document together with actions – **fast reader**, **notes** and **open in DMS**. The same actions are available in the **context menu**.
+Right-click a PDF in your file manager and get a **preview**, a **fast reader**, **notes** and **open in DMS** – the desktop side of the [document system](https://github.com/if23b152/document_system).
 
-> Prototype – see the roadmap at the end for what is still missing.
+![Java 21](https://img.shields.io/badge/Java-21-007396?logo=openjdk&logoColor=white)
+![Linux](https://img.shields.io/badge/Linux-GNOME%20%C2%B7%20KDE%20%C2%B7%20Cinnamon-FCC624?logo=linux&logoColor=black)
+[![CI](https://github.com/if23b152/dms-desktop/actions/workflows/ci.yml/badge.svg)](https://github.com/if23b152/dms-desktop/actions/workflows/ci.yml)
+
+| Preview | Fast reader |
+|---|---|
+| ![Preview window](docs/preview.png) | ![Fast reader](docs/reader.png) |
 
 ## Features
 
 | | |
 |---|---|
-| 🖼️ **Preview pane** | PDF pages rendered with the PDF engine built into Windows, action bar on top, first line of your note shown as a yellow strip |
-| ⚡ **Fast reader** | RSVP speed reading directly on the local PDF: highlighted focus letter, 100–1000 wpm, pauses at punctuation, position remembered per document |
-| 📝 **Notes** | one note per document with autosave; it follows the file when it is renamed or moved (keyed by the SHA-256 of the content). *Share to DMS* turns it into a comment on the DMS document that stays in sync |
-| ↗ **Open in DMS** | finds the file in the DMS by its content hash and opens its page; if it is not there yet, offers to upload it |
-| 🖱️ **Context menu** | *Document System → Fast reader / Notes / Open preview window / Open in DMS* |
+| **Preview** | the first pages of the PDF, the first line of your note as a yellow strip, buttons for the other actions |
+| **Fast reader** | RSVP speed reading directly on the local PDF: highlighted focus letter, 100–1000 wpm, pauses at punctuation, position remembered per document |
+| **Notes** | one note per document with autosave; it follows the file when it is renamed or moved (keyed by the SHA-256 of the content). *Share to DMS* turns it into a comment on the DMS document that stays in sync |
+| **Open in DMS** | finds the file in the DMS by its content hash and opens its page in the browser; if it is not there yet, offers to upload it |
 
 Keys in the fast reader: `Space` start/pause · `←` `→` step · `↑` `↓` speed · `Home` restart · `Esc` close.
 
-## How it works
-
-```mermaid
-flowchart LR
-    E[Explorer] -->|selects PDF| PH["prevhost.exe<br/>DmsExplorer.PreviewHandler<br/>(COM, base .NET runtime)"]
-    PH -->|starts with --parent hwnd| APP["DmsExplorer.exe preview<br/>(self-contained WinForms)"]
-    APP -->|embeds its window| E
-    APP -->|buttons| R[Fast reader window]
-    APP -->|buttons| N[Notes window]
-    APP -->|button| O[Open in DMS]
-    O -->|"GET /api/documents/by-hash/{sha256}<br/>POST /api/documents/upload<br/>Bearer access token"| API[DMS REST API]
-    O -->|opens| W[DMS web UI]
-    R & N --> D[(%APPDATA%\DmsExplorer)]
-```
-
-- **Preview handler** – a tiny COM component (`IPreviewHandler`) without UI dependencies. Explorer loads it into `prevhost.exe` using the machine-wide .NET runtime; it starts the companion app and passes the preview pane window.
-- **Companion app** – self-contained, so it does not depend on which .NET runtimes are installed. It turns its window into a child of the preview pane and follows its size; it exits when the pane goes away.
-- **Core** – notes, reader progress, settings, PDF text extraction ([PdfPig](https://github.com/UglyToad/PdfPig)) and RSVP timing, covered by unit tests.
-
 ## Install
 
-Requirements: Windows 10/11 x64, [.NET 8 SDK](https://dotnet.microsoft.com/download) to build, and a machine-wide .NET 8+ runtime (`C:\Program Files\dotnet`) for the preview handler.
+Requirements: Linux with a graphical desktop and **Java 21 or newer** (`sudo apt install openjdk-21-jre`, `sudo dnf install java-21-openjdk` or `sudo pacman -S jre21-openjdk`).
 
-```powershell
-cd desktop
-.\install.ps1
+```bash
+git clone https://github.com/if23b152/dms-desktop.git
+cd dms-desktop
+./install.sh
 ```
 
-The script builds everything as your user, then asks **once for administrator rights** to copy the files to `C:\Program Files\DmsExplorer` and register the preview handler and context menu machine-wide. Every registry step is written to `%TEMP%\DmsExplorer-install.log`.
+No root needed: the program goes to `~/.local/lib/dms-desktop`, the command `dms-desktop` to `~/.local/bin`. The script builds the jar with the included Maven wrapper if it is not built yet.
 
-> **Why administrator rights?** A per-user registration was tried first, but on the test machine (Windows 11 25H2) writing it failed with "access denied"; the cause was not determined. The machine-wide registration works.
+| File manager | Where the actions appear |
+|---|---|
+| GNOME Files (Nautilus) | right-click → **Scripts → Document System** |
+| Dolphin (KDE) | right-click → **Document System** |
+| Nemo (Cinnamon) | right-click → **Document System: …** |
+| any other (Thunar, Caja, PCManFM …) | right-click → **Open With → Document System** (preview) |
 
-Then open Explorer, turn on the preview pane (`Alt+P`) and select a PDF. The context menu entry is under *Show more options* on Windows 11.
+The app also appears in the application menu; started from there it asks for a PDF.
 
-The install replaces the PDF preview (usually Edge's) for this PC. Uninstall restores it:
-
-```powershell
-.\install.ps1 -Uninstall
+```bash
+./install.sh --uninstall   # removes the program, keeps notes and settings
 ```
 
-Notes and settings stay in `%APPDATA%\DmsExplorer` (`settings.json` holds the DMS URL, default `http://localhost:8080`).
+## Connect to the DMS
+
+*Open in DMS* and *Share to DMS* need a personal access token of your DMS account:
+
+1. Log in to the DMS web UI and create a token (`POST /api/tokens` with `{ "name": "Laptop" }`).
+2. Run `dms-desktop connect` (or just use *Open in DMS* – the dialog appears when no token is saved), enter the DMS address (default `http://localhost:8080`) and paste the token.
+
+The connection is tested before anything is saved. The token is stored in the **desktop keyring** (GNOME Keyring, KWallet …) when `secret-tool` is installed (`sudo apt install libsecret-tools`); otherwise in `~/.config/dms-desktop/token`, readable only by you. *Remove token* in the same dialog deletes it. Revoke it in the DMS when a device is lost.
 
 ## Notes in the DMS
 
@@ -71,41 +68,48 @@ A note is local until you click **Share to DMS**. It is then posted as a comment
 
 The rule compares both sides with the text they last agreed on, so it does not depend on clocks. Other comments on the document are listed below the note. Deleting the note locally keeps the DMS comment.
 
-## Connect to the DMS
+## Where data is stored
 
-*Open in DMS* needs a personal access token of your DMS account:
+| What | Where |
+|---|---|
+| settings (DMS address, reader speed) | `~/.config/dms-desktop/settings.json` |
+| access token (without keyring) | `~/.config/dms-desktop/token` |
+| notes, one file per document | `~/.local/share/dms-desktop/notes/<sha256>.json` |
+| reader position | `~/.local/share/dms-desktop/reader-progress.json` |
 
-1. Log in to the DMS web UI and create a token (`POST /api/tokens` with `{ "name": "Laptop" }`; a page in the web UI will follow).
-2. Run `DmsExplorer connect` (or just click *Open in DMS* – the dialog appears when no token is saved), enter the DMS address and paste the token.
-
-The connection is tested before anything is saved. The token is stored encrypted for your Windows account (DPAPI, `%APPDATA%\DmsExplorer\token.bin`); *Remove token* in the same dialog deletes it. Revoke it in the DMS when a device is lost.
+`XDG_CONFIG_HOME` and `XDG_DATA_HOME` are respected.
 
 ## Development
 
-```powershell
-dotnet test desktop/DmsExplorer.sln            # core unit tests
-dotnet run --project desktop/src/DmsExplorer.App -- preview C:\path\file.pdf
-dotnet run --project desktop/src/DmsExplorer.App -- reader  C:\path\file.pdf
-dotnet run --project desktop/src/DmsExplorer.App -- notes   C:\path\file.pdf
-dotnet run --project desktop/src/DmsExplorer.App -- open    C:\path\file.pdf
-dotnet run --project desktop/src/DmsExplorer.App -- connect
+```bash
+./mvnw package                                          # unit tests + target/dms-desktop.jar
+java -jar target/dms-desktop.jar preview samples/sample.pdf
+java -jar target/dms-desktop.jar reader  samples/sample.pdf
+java -jar target/dms-desktop.jar notes   samples/sample.pdf
+java -jar target/dms-desktop.jar open    samples/sample.pdf
+java -jar target/dms-desktop.jar connect
 ```
-
-Without `--parent` the preview opens as a normal window, which is the easiest way to work on the UI.
 
 ```text
-desktop/
-├── src/
-│   ├── DmsExplorer.Core/            notes, settings, reader progress, PDF text, RSVP timing, DMS API client
-│   ├── DmsExplorer.App/             companion app: preview, fast reader, notes, connect, open in DMS (WinForms)
-│   └── DmsExplorer.PreviewHandler/  COM preview handler loaded by Explorer
-├── tests/DmsExplorer.Core.Tests/    xUnit tests with generated PDFs
-└── install.ps1                      build, install, register / uninstall
+├── src/main/java/dms/desktop/
+│   ├── Main.java          command line entry point
+│   ├── core/              settings, file key, notes, sync rule, reader timing, PDF text, DMS client, token store
+│   └── ui/                Swing windows: preview, fast reader, notes, connect, open in DMS
+├── src/test/java/         JUnit tests; the sync flow runs against an in-memory fake DMS
+├── linux/                 .desktop file, Dolphin service menu, Nemo action template
+├── install.sh             install / uninstall for the current user
+└── samples/sample.pdf     small PDF to try the windows
 ```
+
+The CI runs the unit tests, lints `install.sh` and the desktop file, installs into a fresh home directory, opens every window on a virtual X display and checks that uninstalling keeps the notes.
+
+## History
+
+This client started as a Windows Explorer integration in C#/.NET inside the document system repository. It was moved here with its history and rewritten in Java for Linux; the Windows version is kept under the tag [`windows-prototype`](https://github.com/if23b152/dms-desktop/tree/windows-prototype).
 
 ## Roadmap
 
-1. ✅ Preview pane, fast reader, local notes, context menu
-2. ✅ Find a document by content hash · ✅ access tokens · ✅ open in DMS / upload from Explorer · ✅ notes synced with DMS comments · web UI page for tokens
+1. ✅ Preview, fast reader, notes, open in DMS, file manager integration
+2. Page in the DMS web UI to create tokens
 3. Fast reader and notes on the OCR text of scanned PDFs (from the DMS worker)
-4. Signed MSIX package and settings window
+4. Packages (Flatpak / .deb)
