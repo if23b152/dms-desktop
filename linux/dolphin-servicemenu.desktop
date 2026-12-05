@@ -1,0 +1,26 @@
+[Desktop Entry]
+Type=Service
+MimeType=application/pdf;
+X-KDE-ServiceTypes=KonqPopupMenu/Plugin
+X-KDE-Submenu=Document System
+Actions=preview;reader;notes;open;
+
+[Desktop Action preview]
+Name=Preview
+Icon=x-office-document
+Exec=dms-desktop preview %f
+
+[Desktop Action reader]
+Name=Fast reader
+Icon=media-playback-start
+Exec=dms-desktop reader %f
+
+[Desktop Action notes]
+Name=Notes
+Icon=accessories-text-editor
+Exec=dms-desktop notes %f
+
+[Desktop Action open]
+Name=Open in DMS
+Icon=internet-web-browser
+Exec=dms-desktop open %f

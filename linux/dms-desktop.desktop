@@ -1,0 +1,23 @@
+[Desktop Entry]
+Type=Application
+Name=Document System
+GenericName=PDF preview and notes
+Comment=Preview, fast reader, notes and open in the document system
+Exec=dms-desktop preview %f
+Icon=x-office-document
+Terminal=false
+MimeType=application/pdf;
+Categories=Office;Viewer;
+Actions=reader;notes;open;
+
+[Desktop Action reader]
+Name=Fast reader
+Exec=dms-desktop reader %f
+
+[Desktop Action notes]
+Name=Notes
+Exec=dms-desktop notes %f
+
+[Desktop Action open]
+Name=Open in DMS
+Exec=dms-desktop open %f

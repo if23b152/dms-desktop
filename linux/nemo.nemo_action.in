@@ -1,0 +1,7 @@
+[Nemo Action]
+Name=Document System: @NAME@
+Comment=@NAME@ for this PDF
+Exec=dms-desktop @COMMAND@ %f
+Icon-Name=x-office-document
+Selection=s
+Mimetypes=application/pdf;
