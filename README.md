@@ -1,10 +1,30 @@
-# dms-desktop – the document system on the Linux desktop
+<div align="center">
 
-Right-click a PDF in your file manager and get a **preview**, a **fast reader**, **notes** and **open in DMS** – the desktop side of the [document system](https://github.com/if23b152/document_system).
+# DMS Desktop
 
-![Java 21](https://img.shields.io/badge/Java-21-007396?logo=openjdk&logoColor=white)
+**Preview, fast reader and notes for PDFs – right in the Linux file manager, connected to the [Document Management System](https://github.com/if23b152/document_system)**
+
+![Java](https://img.shields.io/badge/Java-21-orange?logo=openjdk)
+![Swing](https://img.shields.io/badge/UI-Swing-007396)
+![PDFBox](https://img.shields.io/badge/Apache%20PDFBox-3-D22128?logo=apache&logoColor=white)
 ![Linux](https://img.shields.io/badge/Linux-GNOME%20%C2%B7%20KDE%20%C2%B7%20Cinnamon-FCC624?logo=linux&logoColor=black)
 [![CI](https://github.com/if23b152/dms-desktop/actions/workflows/ci.yml/badge.svg)](https://github.com/if23b152/dms-desktop/actions/workflows/ci.yml)
+
+</div>
+
+---
+
+Right-click a PDF in Nautilus, Dolphin or Nemo and get a **preview**, a **fast reader**, **notes** and **open in DMS**. Everything works offline on the local file; with a personal access token the client finds the file in the DMS by its content hash, uploads it on request and keeps your notes in sync with the comments there.
+
+## Contents
+
+- [Features](#features)
+- [Install](#install)
+- [Connect to the DMS](#connect-to-the-dms)
+- [Notes in the DMS](#notes-in-the-dms)
+- [Where data is stored](#where-data-is-stored)
+- [Development](#development)
+- [Roadmap](#roadmap)
 
 | Preview | Fast reader |
 |---|---|
@@ -50,7 +70,13 @@ The app also appears in the application menu; started from there it asks for a P
 
 *Open in DMS* and *Share to DMS* need a personal access token of your DMS account:
 
-1. Log in to the DMS web UI and create a token (`POST /api/tokens` with `{ "name": "Laptop" }`).
+1. Log in to the DMS web UI, open the browser console (`F12`) on that page and create a token – the secret is shown **once**:
+
+   ```js
+   fetch('/api/tokens', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+     body: JSON.stringify({ name: 'Laptop', validDays: 90 }) }).then(r => r.json()).then(t => console.log(t.secret))
+   ```
+
 2. Run `dms-desktop connect` (or just use *Open in DMS* – the dialog appears when no token is saved), enter the DMS address (default `http://localhost:8080`) and paste the token.
 
 The connection is tested before anything is saved. The token is stored in the **desktop keyring** (GNOME Keyring, KWallet …) when `secret-tool` is installed (`sudo apt install libsecret-tools`); otherwise in `~/.config/dms-desktop/token`, readable only by you. *Remove token* in the same dialog deletes it. Revoke it in the DMS when a device is lost.
