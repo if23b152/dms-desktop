@@ -1,0 +1,49 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Tag matches the version in pom.xml
+        run: |
+          VERSION=$(./mvnw -q -B help:evaluate -Dexpression=project.version -DforceStdout)
+          test "v$VERSION" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME, pom.xml $VERSION"; exit 1; }
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+      - name: Unit tests and runnable jar
+        run: ./mvnw -B package
+      - name: Package
+        run: |
+          DIR=dms-desktop-$VERSION
+          mkdir -p "$DIR/target"
+          cp target/dms-desktop.jar "$DIR/target/"
+          cp -r install.sh linux README.md "$DIR/"
+          tar czf "$DIR.tar.gz" "$DIR"
+          sha256sum "$DIR.tar.gz" > "$DIR.tar.gz.sha256"
+      - name: Installs from the package
+        run: |
+          export HOME="$RUNNER_TEMP/home" && mkdir -p "$HOME"
+          tar xzf "dms-desktop-$VERSION.tar.gz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/dms-desktop-$VERSION/install.sh"
+          "$HOME/.local/bin/dms-desktop" --help
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PRE=""
+          case "$VERSION" in 0.*) PRE="--prerelease" ;; esac
+          NOTES="docs/releases/$VERSION.md"
+          gh release create "$GITHUB_REF_NAME" $PRE --notes-file "$NOTES" --title "dms-desktop $VERSION" \
+            "dms-desktop-$VERSION.tar.gz" "dms-desktop-$VERSION.tar.gz.sha256"
