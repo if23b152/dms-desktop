@@ -45,13 +45,23 @@ Keys in the fast reader: `Space` start/pause · `←` `→` step · `↑` `↓` 
 
 Requirements: Linux with a graphical desktop and **Java 21 or newer** (`sudo apt install openjdk-21-jre`, `sudo dnf install java-21-openjdk` or `sudo pacman -S jre21-openjdk`).
 
+Download `dms-desktop-<version>.tar.gz` from the [latest release](https://github.com/if23b152/dms-desktop/releases), then:
+
+```bash
+tar xzf dms-desktop-*.tar.gz
+cd dms-desktop-*/
+./install.sh
+```
+
+Or from source – the script then builds the jar with the included Maven wrapper:
+
 ```bash
 git clone https://github.com/if23b152/dms-desktop.git
 cd dms-desktop
 ./install.sh
 ```
 
-No root needed: the program goes to `~/.local/lib/dms-desktop`, the command `dms-desktop` to `~/.local/bin`. The script builds the jar with the included Maven wrapper if it is not built yet.
+No root needed: the program goes to `~/.local/lib/dms-desktop`, the command `dms-desktop` to `~/.local/bin`.
 
 | File manager | Where the actions appear |
 |---|---|
@@ -126,6 +136,8 @@ java -jar target/dms-desktop.jar connect
 ├── install.sh             install / uninstall for the current user
 └── samples/sample.pdf     small PDF to try the windows
 ```
+
+A release is made by setting the version in `pom.xml`, adding `docs/releases/<version>.md` and pushing the tag `v<version>`: the release workflow builds, tests and installs the package before it publishes it (`0.x` versions as pre-release).
 
 The CI runs the unit tests, lints `install.sh` and the desktop file, installs into a fresh home directory, opens every window on a virtual X display and checks that uninstalling keeps the notes.
 
