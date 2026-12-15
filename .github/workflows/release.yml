@@ -38,6 +38,7 @@ jobs:
           tar xzf "dms-desktop-$VERSION.tar.gz" -C "$RUNNER_TEMP"
           "$RUNNER_TEMP/dms-desktop-$VERSION/install.sh"
           "$HOME/.local/bin/dms-desktop" --help
+          test "$("$HOME/.local/bin/dms-desktop" --version)" = "dms-desktop $VERSION"
       - name: GitHub release
         env:
           GH_TOKEN: ${{ github.token }}

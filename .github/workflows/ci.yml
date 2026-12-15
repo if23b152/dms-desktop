@@ -55,6 +55,7 @@ jobs:
           done
           desktop-file-validate "$HOME/.local/share/applications/dms-desktop.desktop"
           "$HOME/.local/bin/dms-desktop" --help
+          "$HOME/.local/bin/dms-desktop" --version | grep -E '^dms-desktop [0-9]+\.[0-9]+\.[0-9]+$'
       - name: Windows open on an X display
         run: |
           export HOME="$RUNNER_TEMP/home"

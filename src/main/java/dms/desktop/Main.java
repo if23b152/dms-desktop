@@ -26,6 +26,7 @@ public final class Main {
               dms-desktop notes   <file.pdf>   note for this document, can be shared to the DMS
               dms-desktop open    <file.pdf>   open in the DMS, upload if needed
               dms-desktop connect              DMS address and access token
+              dms-desktop --version
             """;
 
     private Main() {
@@ -33,6 +34,10 @@ public final class Main {
 
     public static void main(String[] args) {
         String command = args.length > 0 ? args[0] : "";
+        if (command.equals("--version") || command.equals("-V")) {
+            System.out.println("dms-desktop " + version());
+            System.exit(0);
+        }
         if (command.equals("--help") || command.equals("-h") || command.isEmpty()) {
             System.out.print(USAGE);
             System.exit(command.isEmpty() ? 2 : 0);
@@ -75,6 +80,12 @@ public final class Main {
             System.exit(0);
         }
         return chooser.getSelectedFile().toPath().toAbsolutePath();
+    }
+
+    /** From the jar manifest; "dev" when run from the IDE or from classes. */
+    static String version() {
+        String v = Main.class.getPackage().getImplementationVersion();
+        return v == null ? "dev" : v;
     }
 
     /** File managers sometimes pass file:// URIs instead of paths (%u in .desktop files). */
