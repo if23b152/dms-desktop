@@ -9,7 +9,10 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 /**
  * Keeps the personal access token of the DMS account.
@@ -21,6 +24,7 @@ import java.util.concurrent.TimeUnit;
 public final class TokenStore {
 
     private static final String[] KEYRING_ATTRS = {"application", "dms-desktop"};
+    static int TIMEOUT_SECONDS = 10;
 
     private final Path file;
     private final boolean useKeyring;
@@ -107,24 +111,41 @@ public final class TokenStore {
     }
 
     /** Runs a command, optionally writing {@code input} to it; returns its trimmed output on success. */
-    private static Optional<String> run(String input, String... command) {
+    static Optional<String> run(String input, String... command) {
+        Process p;
         try {
-            Process p = new ProcessBuilder(command).redirectErrorStream(false).start();
-            if (input != null) {
-                p.getOutputStream().write(input.getBytes(StandardCharsets.UTF_8));
+            p = new ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+        } catch (IOException e) {
+            return Optional.empty();
+        }
+        try {
+            // read in the background: a locked keyring can keep secret-tool waiting, the timeout must still apply
+            CompletableFuture<String> out = CompletableFuture.supplyAsync(() -> {
+                try {
+                    return new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8).strip();
+                } catch (IOException e) {
+                    return "";
+                }
+            });
+            try (var stdin = p.getOutputStream()) {
+                if (input != null) {
+                    stdin.write(input.getBytes(StandardCharsets.UTF_8));
+                }
             }
-            p.getOutputStream().close();
-            String out = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8).strip();
-            if (!p.waitFor(10, TimeUnit.SECONDS) || p.exitValue() != 0) {
-                p.destroy();
+            if (!p.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS) || p.exitValue() != 0) {
                 return Optional.empty();
             }
-            return input != null ? Optional.of("") : (out.isEmpty() ? Optional.empty() : Optional.of(out));
-        } catch (IOException e) {
+            String text = out.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            return input != null ? Optional.of("") : (text.isEmpty() ? Optional.empty() : Optional.of(text));
+        } catch (IOException | ExecutionException | TimeoutException e) {
             return Optional.empty();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return Optional.empty();
+        } finally {
+            if (p.isAlive()) {
+                p.destroyForcibly();
+            }
         }
     }
 }

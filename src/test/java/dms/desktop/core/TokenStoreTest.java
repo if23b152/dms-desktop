@@ -1,6 +1,8 @@
 package dms.desktop.core;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.FileSystems;
@@ -37,5 +39,28 @@ class TokenStoreTest {
         AppDirs dirs = AppDirs.under(tmp);
         new TokenStore(dirs, false).save("dms_secret");
         assertEquals("rw-------", PosixFilePermissions.toString(Files.getPosixFilePermissions(dirs.config("token"))));
+    }
+
+    @Test
+    @EnabledOnOs(OS.LINUX)
+    void hangingKeyringToolTimesOut() {
+        int before = TokenStore.TIMEOUT_SECONDS;
+        TokenStore.TIMEOUT_SECONDS = 1;
+        try {
+            long start = System.nanoTime();
+            // like secret-tool waiting for a locked keyring: prints nothing and does not exit
+            assertTrue(TokenStore.run(null, "sleep", "30").isEmpty());
+            assertTrue(System.nanoTime() - start < 5_000_000_000L, "the timeout must apply while waiting for output");
+        } finally {
+            TokenStore.TIMEOUT_SECONDS = before;
+        }
+    }
+
+    @Test
+    @EnabledOnOs(OS.LINUX)
+    void keyringToolOutputIsReturned() {
+        assertEquals("dms_abc", TokenStore.run(null, "echo", "dms_abc").orElseThrow());
+        assertEquals("", TokenStore.run("input", "cat").orElseThrow());
+        assertTrue(TokenStore.run(null, "false").isEmpty());
     }
 }
