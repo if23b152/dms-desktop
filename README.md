@@ -23,6 +23,7 @@ Right-click a PDF in Nautilus, Dolphin or Nemo and get a **preview**, a **fast r
 - [Connect to the DMS](#connect-to-the-dms)
 - [Notes in the DMS](#notes-in-the-dms)
 - [Where data is stored](#where-data-is-stored)
+- [Troubleshooting](#troubleshooting)
 - [Development](#development)
 - [Roadmap](#roadmap)
 
@@ -114,6 +115,18 @@ The rule compares both sides with the text they last agreed on, so it does not d
 | reader position | `~/.local/share/dms-desktop/reader-progress.json` |
 
 `XDG_CONFIG_HOME` and `XDG_DATA_HOME` are respected.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| no *Scripts* entry in GNOME Files | restart it once: `nautilus -q` |
+| the Dolphin entry is missing | Dolphin only runs executable service menus: `chmod +x ~/.local/share/kio/servicemenus/dms-desktop.desktop`, then reopen Dolphin |
+| `dms-desktop: command not found` | `~/.local/bin` is not on your `PATH` – log out and in again, or call `~/.local/bin/dms-desktop` |
+| *The access token was rejected* | the token expired or was revoked; the client forgets it – create a new one and run `dms-desktop connect` |
+| *is not reachable* | check the DMS address in `dms-desktop connect`; it is the address of the web UI (default `http://localhost:8080`), not of the REST server |
+| *No text found – scanned PDF?* | the PDF has no text layer; the fast reader needs text (OCR text from the DMS is on the roadmap) |
+| which version is installed? | `dms-desktop --version` |
 
 ## Development
 
