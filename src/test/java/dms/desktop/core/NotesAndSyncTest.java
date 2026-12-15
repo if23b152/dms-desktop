@@ -191,6 +191,13 @@ class NotesAndSyncTest {
     }
 
     @Test
+    void forbiddenIsNotMistakenForABadToken() {
+        dms.forbidUploads = true;
+        DmsException e = assertThrows(DmsException.class, () -> client.upload(pdf));
+        assertFalse(e instanceof DmsException.Unauthorized, "a 403 must not make the client forget the token");
+    }
+
+    @Test
     void unreachableServerGivesReadableError() {
         DmsClient down = new DmsClient("http://127.0.0.1:1", FakeDms.TOKEN);
         DmsException e = assertThrows(DmsException.class, down::currentUser);

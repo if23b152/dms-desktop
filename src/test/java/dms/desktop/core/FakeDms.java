@@ -24,6 +24,8 @@ final class FakeDms implements AutoCloseable {
     final Map<Long, Map<Long, String>> comments = new LinkedHashMap<>();
     final List<String> uploads = new ArrayList<>();
     final List<String> requests = new ArrayList<>();
+    /** Answer uploads with 403, like the DMS does for actions a valid token may not do. */
+    boolean forbidUploads;
     private final AtomicLong ids = new AtomicLong(100);
     private final HttpServer server;
 
@@ -66,6 +68,8 @@ final class FakeDms implements AutoCloseable {
         } else if (method.equals("GET") && path.startsWith("/api/documents/by-hash/")) {
             Long id = documentsByHash.get(p[4]);
             reply(ex, id == null ? 404 : 200, id == null ? "" : doc(id, p[4]));
+        } else if (method.equals("POST") && path.equals("/api/documents/upload") && forbidUploads) {
+            reply(ex, 403, "{\"message\":\"not allowed\"}");
         } else if (method.equals("POST") && path.equals("/api/documents/upload")) {
             uploads.add(body);
             String hash = "uploaded-" + uploads.size();

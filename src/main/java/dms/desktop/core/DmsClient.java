@@ -153,7 +153,9 @@ public final class DmsClient {
 
         int status = response.statusCode();
         switch (status) {
-            case 401, 403 -> throw new DmsException.Unauthorized();
+            // only 401 means the token is bad – the DMS uses 403 for actions a valid token may not do
+            case 401 -> throw new DmsException.Unauthorized();
+            case 403 -> throw new DmsException("The DMS does not allow this for your account.");
             case 404 -> {
                 if (notFoundIsNull) {
                     return null;
