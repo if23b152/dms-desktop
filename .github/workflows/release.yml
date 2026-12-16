@@ -29,7 +29,7 @@ jobs:
           DIR=dms-desktop-$VERSION
           mkdir -p "$DIR/target"
           cp target/dms-desktop.jar "$DIR/target/"
-          cp -r install.sh linux README.md "$DIR/"
+          cp -r install.sh linux README.md LICENSE "$DIR/"
           tar czf "$DIR.tar.gz" "$DIR"
           sha256sum "$DIR.tar.gz" > "$DIR.tar.gz.sha256"
       - name: Installs from the package

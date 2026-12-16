@@ -9,6 +9,7 @@
 ![PDFBox](https://img.shields.io/badge/Apache%20PDFBox-3-D22128?logo=apache&logoColor=white)
 ![Linux](https://img.shields.io/badge/Linux-GNOME%20%C2%B7%20KDE%20%C2%B7%20Cinnamon-FCC624?logo=linux&logoColor=black)
 [![CI](https://github.com/if23b152/dms-desktop/actions/workflows/ci.yml/badge.svg)](https://github.com/if23b152/dms-desktop/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
 </div>
 
@@ -26,6 +27,7 @@ Right-click a PDF in Nautilus, Dolphin or Nemo and get a **preview**, a **fast r
 - [Troubleshooting](#troubleshooting)
 - [Development](#development)
 - [Roadmap](#roadmap)
+- [License](#license)
 
 | Preview | Fast reader |
 |---|---|
@@ -164,3 +166,7 @@ This client started as a Windows Explorer integration in C#/.NET inside the docu
 2. Page in the DMS web UI to create tokens
 3. Fast reader and notes on the OCR text of scanned PDFs (from the DMS worker)
 4. Packages (Flatpak / .deb)
+
+## License
+
+[MIT](LICENSE)
